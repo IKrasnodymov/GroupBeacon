@@ -7,7 +7,7 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 - **Summary:** See your whole group: name bubbles with class icons above allies, visible through walls, plus screen-edge arrows pointing to anyone off screen.
 - **Main category:** HUDs
 - **Comments:** allowed
-- **Game version for files:** WoW Forever 1.60.1 (TOC `## Interface: 16001`)
+- **Supported game: World of Warcraft Forever.** When uploading a file, pick the flavor **Forever** and game version **1.60.1** (TOC `## Interface: 16001`). Do not tick Retail/Classic.
 - **Source:** https://github.com/IKrasnodymov/GroupBeacon
 - **License:** MIT
 
