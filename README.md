@@ -25,6 +25,16 @@
 - В бою и в инстансах игра может скрывать координаты — тогда нет стрелок за кадром.
 - Направление считается от персонажа, а не от камеры (камеру аддон узнать не может).
 
+## Разработка и релиз
+- Код аддона лежит в корне репозитория (`GroupBeacon.toc` + `*.lua` + `Media/`).
+- Интерфейс WoW Forever: `## Interface: 16001`, папка игры `_forever_`.
+- Текстуры `Media/*.tga` генерирует `tools/gen_media.py`, логотип для CurseForge генерирует `tools/gen_logo.py`.
+- Собрать zip для релиза (кладётся в `dist/`, папка в `.gitignore`):
+  ```sh
+  git archive --format=zip --prefix=GroupBeacon/ -o dist/GroupBeacon-<версия>.zip HEAD -- . ':!tools' ':!docs' ':!.gitignore' ':!.pkgmeta'
+  ```
+- Тексты и настройки страницы на CurseForge лежат в [docs/curseforge.md](docs/curseforge.md).
+
 ---
 
 ## English

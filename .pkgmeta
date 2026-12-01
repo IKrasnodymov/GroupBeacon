@@ -3,3 +3,4 @@ package-as: GroupBeacon
 ignore:
   - tools
   - .gitignore
+  - docs
