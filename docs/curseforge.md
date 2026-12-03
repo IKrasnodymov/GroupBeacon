@@ -9,7 +9,8 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 - **Distribution:** allowed to 3rd party apps.
 
 - **Name:** GroupBeacon
-- **Logo:** `dist/logo.png` (generate with `python3 tools/gen_logo.py dist/logo.png`)
+- **Logo:** `docs/images/logo.png` (400×400, AI-generated with Codex CLI imagegen; source `docs/images/src/logo-ring.png`). Uploaded 2026-12-03 via General → Logo → Upload image → Save As Logo → Save.
+- **Media (gallery):** `docs/images/screenshot-ru.jpg`, `docs/images/screenshot-en.jpg` uploaded 2026-12-03 (Media → Add media → Upload or Drag Image). These are illustrations (AI scene + overlay from `tools/make_screenshot.py`); replace with a real in-game screenshot once tested in WoW Forever.
 - **Summary:** See your whole group: name bubbles with class icons above allies, visible through walls, plus screen-edge arrows pointing to anyone off screen.
 - **Main category:** HUDs
 - **Comments:** allowed
