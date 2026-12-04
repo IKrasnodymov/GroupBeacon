@@ -4,13 +4,14 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 
 - **Project ID:** 1845484 — author console: https://authors.curseforge.com/#/projects/1845484/files
 - **Public page (after moderator approval):** https://www.curseforge.com/wow/addons/groupbeacon
-- **Status (2026-12-02):** project created, file `GroupBeacon 1.3.0` (Release, WoW Forever 1.60.1) uploaded,
-  "publish automatically once approved" — waiting for CurseForge moderation.
+- **Status (2026-12-04):** project approved and public; `GroupBeacon 1.3.0` approved. `GroupBeacon 1.5.0`
+  (Release, WoW Forever 1.60.1, auto-publish once approved) uploaded 2026-12-04 — waiting for file moderation.
+  1.4.0 was never uploaded (superseded by 1.5.0). Description and gallery updated to the 1.5.0 look the same day.
 - **Distribution:** allowed to 3rd party apps.
 
 - **Name:** GroupBeacon
 - **Logo:** `docs/images/logo.png` (400×400, AI-generated with Codex CLI imagegen; source `docs/images/src/logo-ring.png`). Uploaded 2026-12-03 via General → Logo → Upload image → Save As Logo → Save.
-- **Media (gallery):** `docs/images/screenshot-ru.jpg`, `docs/images/screenshot-en.jpg` uploaded 2026-12-03 (Media → Add media → Upload or Drag Image). These are illustrations (AI scene + overlay from `tools/make_screenshot.py`); replace with a real in-game screenshot once tested in WoW Forever.
+- **Media (gallery):** `docs/images/screenshot-ru.jpg`, `docs/images/screenshot-en.jpg` (re-uploaded 2026-12-04 for 1.5.0; Media → Add media → Upload or Drag Image). After deleting media the console list can stay stale; check `/_api/image-attachments/<projectId>` for the real state. These are illustrations (AI scene + overlay from `tools/make_screenshot.py`); replace with a real in-game screenshot once tested in WoW Forever.
 - **Summary:** See your whole group: name bubbles with class icons above allies, visible through walls, plus screen-edge arrows pointing to anyone off screen.
 - **Main category:** HUDs
 - **Comments:** allowed
