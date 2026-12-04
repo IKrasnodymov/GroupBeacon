@@ -22,7 +22,7 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 
 **GroupBeacon** helps you find your friends in World of Warcraft Forever.
 
-- A name bubble with a class icon floats above every group member, visible through walls and terrain, with distance, a thin health line, raid mark and leader crown. Blizzard's own plate under it is hidden, so each ally has one marker.
+- A name bubble with a class icon floats above every group member, visible through walls and terrain, with distance, a health bar, raid mark and leader crown. It takes the place of Blizzard's own plate (hidden), so each ally has one plate, not two.
 - Allies far ahead (beyond nameplate range) get the same bubble on the horizon in their direction. The game does not tell addons where the camera looks, so this is an estimate, corrected by the bubbles of nearby allies.
 - Anyone behind you or to the side gets a class-icon arrow on the edge of your screen pointing their way.
 - Only you need the addon to see everyone else.
@@ -37,6 +37,7 @@ Source code: https://github.com/IKrasnodymov/GroupBeacon
 
 ## Changelog
 
+- **1.5.0** — the bubble is now the ally's nameplate: name + distance on top, a real health bar underneath, placed exactly where Blizzard's (hidden) plate was; version shown on login and in `/beacon debug`, which also reports Blizzard's plate state.
 - **1.4.0** — fix: no edge arrow for an ally whose bubble is already on screen (bubble lookup now goes through `C_NamePlate.GetNamePlateForUnit("partyN")`); Blizzard's plate (name + health bar + level) hidden under the bubble; thin health line in the bubble; far allies ahead shown as bubbles on the horizon; `/beacon debug`.
 - **1.3.0** — first public release.
 

@@ -98,15 +98,19 @@ function ns.NewBubble(parent)
   f.tail:SetSize(16, 8)
   f.tail:SetPoint("TOP", f, "BOTTOM", 0, 3)
 
-  -- Health: a thin line inside the bottom border (replaces Blizzard's bar).
+  -- Health bar under the name: the bubble is the ally's whole nameplate now,
+  -- Blizzard's own plate is hidden underneath.
   f.health = CreateFrame("StatusBar", nil, f)
-  f.health:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-  f.health:SetStatusBarColor(0.25, 0.9, 0.3, 0.95)
+  f.health:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+  f.health:SetStatusBarColor(0.2, 0.85, 0.3, 1)
   f.health:SetMinMaxValues(0, 1)
   f.health:SetValue(1)
-  f.health:SetHeight(2)
-  f.health:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 16, 3)
-  f.health:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 3)
+  f.health:SetHeight(5)
+  f.health:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 5)
+  f.health:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, 5)
+  f.health.bg = f.health:CreateTexture(nil, "BACKGROUND")
+  f.health.bg:SetAllPoints()
+  f.health.bg:SetColorTexture(0, 0, 0, 0.7)
 
   -- Class icon in a ring, sitting on the left edge of the bubble.
   f.badge = ns.CreateClassBadge(f, 24)
@@ -187,13 +191,16 @@ end
 -- Lay out (class) [raid icon] Name  23 yd
 local function Layout(b)
   local x = 22                       -- room for the class badge on the left edge
+  local withBar = b.health:IsShown()
+  local row = withBar and 4 or 0     -- text row sits above the health bar
+  b:SetHeight(withBar and 30 or 22)
   b.icon:ClearAllPoints()
   if b.icon:IsShown() then
-    b.icon:SetPoint("LEFT", b, "LEFT", x, 0)
+    b.icon:SetPoint("LEFT", b, "LEFT", x, row)
     x = x + 16 + 3
   end
   b.name:ClearAllPoints()
-  b.name:SetPoint("LEFT", b, "LEFT", x, 0)
+  b.name:SetPoint("LEFT", b, "LEFT", x, row)
   local width = x + TextWidth(b.name, 80)
   b.dist:ClearAllPoints()
   local dw = b.dist:IsShown() and TextWidth(b.dist, 0) or 0
@@ -329,11 +336,16 @@ local function UpdatePlate(plate, unit)
     b.pulse:Play()
     bubbles[plate] = b
   end
-  -- With Blizzard's plate hidden the bubble drops into its place, closer to the head.
+  -- With Blizzard's plate hidden the bubble takes its exact place; otherwise
+  -- it sits above it.
   local anchor = ns.db.hideBlizzName and "CENTER" or "TOP"
   if b.anchor ~= anchor then
     b:ClearAllPoints()
-    b:SetPoint("BOTTOM", plate, anchor, 0, anchor == "TOP" and 4 or 2)
+    if anchor == "CENTER" then
+      b:SetPoint("CENTER", plate, "CENTER", 0, 4)
+    else
+      b:SetPoint("BOTTOM", plate, "TOP", 0, 4)
+    end
     b.anchor = anchor
   end
   b.plate = plate
@@ -371,6 +383,17 @@ function ns.BubbleOnScreen(groupUnit)
   local x, y = ns.BubbleCenter(b)
   if not x then return true end
   return x > 0 and y > 0 and x < UIParent:GetWidth() and y < UIParent:GetHeight()
+end
+
+-- Blizzard's plate state for a group unit (for /beacon debug).
+function ns.BlizzState(groupUnit)
+  local plate = PlateFor(groupUnit)
+  if not plate then return "no plate" end
+  local uf = plate.UnitFrame
+  if type(uf) ~= "table" then return "no unitframe" end
+  if uf.IsForbidden and uf:IsForbidden() then return "forbidden" end
+  local ok, a = pcall(uf.GetAlpha, uf)
+  return (ok and not ns.IsSecret(a) and type(a) == "number") and string.format("alpha %.1f", a) or "alpha ?"
 end
 
 function ns.DebugPlates()

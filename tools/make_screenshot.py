@@ -8,7 +8,7 @@ illustration (no real game assets); the overlay mimics what the addon draws.
 layout.json:
   {"ui": 2.0,
    "bubbles": [{"x": 640, "y": 300, "name": "Тарвин", "cls": "WARRIOR",
-                "dist": 18, "raid": 1, "leader": true, "dead": false}],
+                "dist": 18, "hp": 0.8, "raid": 1, "leader": true, "dead": false}],
    "edges":   [{"angle": 150, "cls": "PALADIN"}]}   # degrees, + = left, 0 = ahead
 x/y is the point above the character's head where the bubble tail ends.
 Needs Pillow.
@@ -162,7 +162,9 @@ def bubble(canvas, b, u, yd):
     color = tuple(v * .5 for v in CLASS[cls]) if dead else CLASS[cls]
     f_name = ImageFont.truetype(FONT_NAME, int(13 * u))
     f_dist = ImageFont.truetype(FONT_DIST, int(11 * u))
-    h = 22 * u
+    hp = None if dead else b.get("hp", 1.0)
+    h = (30 if hp is not None else 22) * u
+    row = (4 if hp is not None else 0) * u   # text row above the health bar
     x = 22 * u
     has_raid = b.get("raid") is not None
     if has_raid:
@@ -190,8 +192,14 @@ def bubble(canvas, b, u, yd):
     d.polygon([(tx - 6 * u, top + h - 1.5 * u), (tx + 6 * u, top + h - 1.5 * u), (tx, top + h + tail_h)],
               fill=rgb(color))
     canvas.alpha_composite(box)
+    if hp is not None:   # health bar under the name (Blizzard's plate is hidden in game)
+        d = ImageDraw.Draw(canvas)
+        bx0, bx1, by1 = left + 20 * u, left + w - 6 * u, top + h - 5 * u
+        d.rectangle([bx0, by1 - 5 * u, bx1, by1], fill=(0, 0, 0, 180))
+        d.rectangle([bx0, by1 - 5 * u, bx0 + (bx1 - bx0) * hp, by1], fill=(51, 217, 77, 255))
     cy = top + h / 2
     paste_center(canvas, badge_sprite(24 * u, cls, dead), left + 4 * u, cy)
+    cy -= row
     if b.get("leader"):
         paste_center(canvas, crown(12 * u), left + 4 * u, cy - 12 * u - 4 * u)
     tx = left + 22 * u

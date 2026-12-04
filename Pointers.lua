@@ -324,21 +324,21 @@ end)
 -- `/beacon debug`: what the addon sees for every group member.
 ------------------------------------------------------------------------------
 function ns.Debug()
-  ns.Print(string.format("plates with bubbles: %d, camera yaw %.0f°, horizon %s, fov %.0f°",
-    ns.DebugPlates(), math.deg(cam.yaw),
+  ns.Print(string.format("v%s, plates with bubbles: %d, camera yaw %.0f°, horizon %s, fov %.0f°",
+    ns.VERSION, ns.DebugPlates(), math.deg(cam.yaw),
     cam.horizon and string.format("%.0f", cam.horizon) or "default", math.deg(HalfFov() * 2)))
   for _, unit in ipairs(ns.GroupTokens()) do
     if ns.IsTrue(UnitExists, unit) then
       local dist, angle = ns.Locate(unit)
       local b = ns.BubbleFor(unit)
       local x, y = ns.BubbleCenter(b)
-      ns.Print(string.format("%s %s: dist %s, angle %s, bubble %s%s -> %s", unit,
+      ns.Print(string.format("%s %s: dist %s, angle %s, bubble %s%s, blizz %s -> %s", unit,
         tostring(ns.Safe(UnitName, unit) or "?"),
         dist and string.format("%.0f", dist) or "?",
         angle and string.format("%.0f°", math.deg(WrapAngle(angle))) or "?",
         b and (b:IsVisible() and "shown" or "hidden") or "none",
         x and string.format(" at %.0f,%.0f", x, y) or "",
-        status[unit] or "-"))
+        ns.BlizzState(unit), status[unit] or "-"))
     end
   end
 end

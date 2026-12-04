@@ -6,8 +6,8 @@ CurseForge: https://www.curseforge.com/wow/addons/groupbeacon (страница 
 
 Видно всех своих:
 - над каждым из группы — **бабл с ником** в цвете класса и **значком класса в кружочке**, виден сквозь стены;
-  в бабле дистанция, тонкая полоска здоровья, метка рейда и корона лидера. Табличка Blizzard под ним прячется —
-  на союзнике одна метка, а не две;
+  в бабле дистанция, полоска здоровья, метка рейда и корона лидера. Бабл встаёт на место таблички Blizzard
+  (её аддон прячет) — на союзнике одна табличка, а не две;
 - союзник **далеко впереди** (дальше дальности табличек, ~60 ярдов) — такой же бабл на горизонте в его сторону.
   Игра не говорит аддонам, куда смотрит камера, поэтому место примерное: аддон считает от направления персонажа
   и подправляет поворот камеры по баблам ближних союзников;
@@ -30,7 +30,8 @@ CurseForge: https://www.curseforge.com/wow/addons/groupbeacon (страница 
 - `/маяк` или `/beacon` — окно настроек
 - `/маяк test` — бабл на текущей цели + стрелка-призрак по краю (проверить вид в соло)
 - `/маяк on` / `/маяк off` — включить / выключить (off возвращает твои настройки табличек)
-- `/маяк debug` — что аддон видит по каждому из группы (дистанция, угол, бабл, режим) — пришли вывод, если что-то не так
+- `/маяк debug` — версия аддона и что он видит по каждому из группы (дистанция, угол, бабл, табличка Blizzard, режим) —
+  пришли вывод, если что-то не так. Версия также пишется в чат при входе.
 - `/маяк reset` — сбросить настройки
 
 ## Ограничения игры
@@ -62,8 +63,8 @@ CurseForge: https://www.curseforge.com/wow/addons/groupbeacon (страница 
 ---
 
 ## English
-Name bubble with class icon, distance and a thin health line above every group member (visible through walls;
-Blizzard's own plate under it is hidden), far allies ahead get the same bubble on the horizon in their direction
+Name bubble with class icon, distance and a health bar above every group member (visible through walls; it takes
+the place of Blizzard's own plate, which is hidden), far allies ahead get the same bubble on the horizon in their direction
 (estimated: the game does not expose the camera), and screen-edge class-icon arrows point to allies who are off screen.
 Options: `/beacon`. Test solo: `/beacon test`. Diagnostics: `/beacon debug`.
 

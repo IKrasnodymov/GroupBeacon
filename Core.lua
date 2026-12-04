@@ -2,6 +2,11 @@
 local ADDON, ns = ...
 
 ns.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
+do
+  local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+  local ok, v = pcall(get or function() end, ADDON, "Version")
+  ns.VERSION = (ok and v) or "?"
+end
 
 ------------------------------------------------------------------------------
 -- Locale
@@ -273,7 +278,7 @@ ns.On("ADDON_LOADED", function(name)
   ns.db.test = false
   for _, k in ipairs({ "compass", "compassLocked", "compassPoint", "compassScale" }) do ns.db[k] = nil end
   if ns.OnLoad then for _, fn in ipairs(ns.OnLoad) do fn() end end
-  ns.Print(L.loaded)
+  ns.Print("v" .. ns.VERSION .. " " .. L.loaded)
 end)
 
 ns.OnLoad = {}

@@ -1,6 +1,50 @@
-{"yd":"yd","bubbles":[
- {"x":408,"y":405,"name":"Thorvald","cls":"WARRIOR","dist":17,"leader":true},
- {"x":722,"y":382,"name":"Seraphine","cls":"PRIEST","dist":92,"raid":1},
- {"x":1133,"y":430,"name":"Mirelle","cls":"MAGE","dist":38},
- {"x":1556,"y":436,"name":"Ashwind","cls":"HUNTER","dist":21}],
- "edges":[{"angle":100,"cls":"ROGUE"},{"angle":-160,"cls":"PALADIN","dead":true}]}
+{
+ "yd": "yd",
+ "bubbles": [
+  {
+   "x": 408,
+   "y": 405,
+   "name": "Thorvald",
+   "cls": "WARRIOR",
+   "dist": 17,
+   "leader": true,
+   "hp": 1.0
+  },
+  {
+   "x": 722,
+   "y": 382,
+   "name": "Seraphine",
+   "cls": "PRIEST",
+   "dist": 92,
+   "raid": 1,
+   "hp": 0.7
+  },
+  {
+   "x": 1133,
+   "y": 430,
+   "name": "Mirelle",
+   "cls": "MAGE",
+   "dist": 38,
+   "hp": 0.9
+  },
+  {
+   "x": 1556,
+   "y": 436,
+   "name": "Ashwind",
+   "cls": "HUNTER",
+   "dist": 21,
+   "hp": 0.45
+  }
+ ],
+ "edges": [
+  {
+   "angle": 100,
+   "cls": "ROGUE"
+  },
+  {
+   "angle": -160,
+   "cls": "PALADIN",
+   "dead": true
+  }
+ ]
+}
