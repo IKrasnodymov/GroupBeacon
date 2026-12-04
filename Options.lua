@@ -47,7 +47,7 @@ end
 
 local function Build()
   win = CreateFrame("Frame", "GroupBeaconOptions", UIParent, "BackdropTemplate")
-  win:SetSize(470, 398)
+  win:SetSize(470, 454)
   win:SetPoint("CENTER")
   win:SetFrameStrata("DIALOG")
   win:SetClampedToScreen(true)
@@ -81,9 +81,11 @@ local function Build()
   Add(L.optBubbles, "bubbles")
   Add(L.optRaid, "raid")
   Add(L.optHideName, "hideBlizzName")
+  Add(L.optHealth, "health")
   Add(L.optDistance, "distance")
   Add(L.optFar, "farPlates")
   Add(L.optInstance, "keepInInstance")
+  Add(L.optFarMarkers, "farMarkers")
   Add(L.optEdge, "edge")
   Add(L.optEdgeLabel, "edgeLabel")
   Add(L.optTest, "test")
@@ -123,6 +125,8 @@ SlashCmdList.GROUPBEACON = function(msg)
     Set("enabled", false)
   elseif msg == "test" then
     Set("test", not ns.db.test)
+  elseif msg == "debug" then
+    ns.Debug()
   elseif msg == "reset" then
     local restore = ns.db.cvarRestore
     wipe(GroupBeaconDB)

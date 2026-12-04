@@ -22,17 +22,23 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 
 **GroupBeacon** helps you find your friends in World of Warcraft Forever.
 
-- A name bubble with a class icon floats above every group member, visible through walls and terrain, with distance, raid mark and leader crown.
-- Anyone off screen (behind you, to the side, or too far for a nameplate) gets a class-icon arrow on the edge of your screen pointing their way.
+- A name bubble with a class icon floats above every group member, visible through walls and terrain, with distance, a thin health line, raid mark and leader crown. Blizzard's own plate under it is hidden, so each ally has one marker.
+- Allies far ahead (beyond nameplate range) get the same bubble on the horizon in their direction. The game does not tell addons where the camera looks, so this is an estimate, corrected by the bubbles of nearby allies.
+- Anyone behind you or to the side gets a class-icon arrow on the edge of your screen pointing their way.
 - Only you need the addon to see everyone else.
 
-**Commands:** `/beacon` (or `/маяк`) opens options, `/beacon test` previews the look solo, `/beacon off` turns it off and restores your nameplate settings.
+**Commands:** `/beacon` (or `/маяк`) opens options, `/beacon test` previews the look solo, `/beacon debug` prints what the addon sees for each group member, `/beacon off` turns it off and restores your nameplate settings.
 
 **Game limits:** inside dungeons and raids the game locks friendly nameplates for addons, so bubbles are not shown there (Blizzard's own friendly names stay). In combat and instances the game can hide positions, so off-screen arrows may disappear.
 
 **Supported game:** World of Warcraft Forever (1.60.1).
 
 Source code: https://github.com/IKrasnodymov/GroupBeacon
+
+## Changelog
+
+- **1.4.0** — fix: no edge arrow for an ally whose bubble is already on screen (bubble lookup now goes through `C_NamePlate.GetNamePlateForUnit("partyN")`); Blizzard's plate (name + health bar + level) hidden under the bubble; thin health line in the bubble; far allies ahead shown as bubbles on the horizon; `/beacon debug`.
+- **1.3.0** — first public release.
 
 ## Releasing a new version
 

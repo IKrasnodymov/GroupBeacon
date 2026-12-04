@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## Title: GroupBeacon |cff66ccff(маяк группы)|r
-## Notes: Бабл с ником над каждым из группы (виден сквозь стены) + стрелки по краю экрана на тех, кто за кадром. /маяк
-## Notes-enUS: Name bubble above every group member (visible through walls) + edge-of-screen arrows to anyone off screen. /beacon
+## Notes: Бабл с ником над каждым из группы (виден сквозь стены), дальние союзники на горизонте, стрелки по краю на тех, кто за кадром. /маяк
+## Notes-enUS: Name bubble above every group member (visible through walls), far allies on the horizon, edge arrows to anyone off screen. /beacon
 ## Author: GroupBeacon
-## Version: 1.3.0
+## Version: 1.4.0
 ## SavedVariables: GroupBeaconDB
 
 Core.lua

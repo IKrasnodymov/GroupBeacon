@@ -67,8 +67,11 @@ local BACKDROP = {
   insets = { left = 3, right = 3, top = 3, bottom = 3 },
 }
 
-local function CreateBubble()
-  local f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+-- A bubble: (class) [raid icon] Name  23 yd, a thin health line along the
+-- bottom and a tail pointing down at the character. Also used by Pointers.lua
+-- for far-away allies.
+function ns.NewBubble(parent)
+  local f = CreateFrame("Frame", nil, parent or UIParent, "BackdropTemplate")
   f:EnableMouse(false)
   f:SetBackdrop(BACKDROP)
   f:SetBackdropColor(0.04, 0.04, 0.07, 0.85)
@@ -95,6 +98,16 @@ local function CreateBubble()
   f.tail:SetSize(16, 8)
   f.tail:SetPoint("TOP", f, "BOTTOM", 0, 3)
 
+  -- Health: a thin line inside the bottom border (replaces Blizzard's bar).
+  f.health = CreateFrame("StatusBar", nil, f)
+  f.health:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+  f.health:SetStatusBarColor(0.25, 0.9, 0.3, 0.95)
+  f.health:SetMinMaxValues(0, 1)
+  f.health:SetValue(1)
+  f.health:SetHeight(2)
+  f.health:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 16, 3)
+  f.health:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 3)
+
   -- Class icon in a ring, sitting on the left edge of the bubble.
   f.badge = ns.CreateClassBadge(f, 24)
   f.badge.icon:SetPoint("CENTER", f, "LEFT", 4, 0)
@@ -118,17 +131,38 @@ local function CreateBubble()
   return f
 end
 
-local function GroupTokenFor(unit)
+local function GroupTokens()
+  local list = {}
   if IsInRaid() then
-    for i = 1, 40 do
-      local t = "raid" .. i
-      if ns.IsTrue(UnitIsUnit, unit, t) then return t end
-    end
+    for i = 1, GetNumGroupMembers() do list[#list + 1] = "raid" .. i end
   else
-    for i = 1, 4 do
-      local t = "party" .. i
-      if ns.IsTrue(UnitIsUnit, unit, t) then return t end
+    for i = 1, 4 do list[#list + 1] = "party" .. i end
+  end
+  return list
+end
+ns.GroupTokens = GroupTokens
+
+local function PlateFor(unit)
+  if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return nil end
+  local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+  if ok and plate and not ns.IsSecret(plate) then return plate end
+end
+
+-- partyN / raidN for a nameplate unit. Asking the game for each group member's
+-- plate is the most reliable match; UnitIsUnit / GUID / name are fallbacks.
+local function GroupTokenFor(unit, plate)
+  local tokens = GroupTokens()
+  if plate then
+    for _, t in ipairs(tokens) do
+      if PlateFor(t) == plate then return t end
     end
+  end
+  local guid = ns.Safe(UnitGUID, unit)
+  local name = ns.Safe(GetUnitName, unit, true)
+  for _, t in ipairs(tokens) do
+    if ns.IsTrue(UnitIsUnit, unit, t) then return t end
+    if guid and ns.Safe(UnitGUID, t) == guid then return t end
+    if name and ns.Safe(GetUnitName, t, true) == name then return t end
   end
   return unit
 end
@@ -170,19 +204,40 @@ local function Layout(b)
   b:SetWidth(math.max(40, width + 8))
 end
 
-local function UpdateDistance(b)
+local function UpdateDistance(b, groupUnit)
   if not ns.db.distance then
     b.dist:Hide()
     return
   end
-  local dist = ns.Locate(b.groupUnit)
-  local text, r, g, bl = ns.DistanceText(b.groupUnit, dist)
+  local dist = ns.Locate(groupUnit)
+  local text, r, g, bl = ns.DistanceText(groupUnit, dist)
   b.dist:SetText(text)
   b.dist:SetTextColor(r, g, bl)
   b.dist:SetShown(text ~= "")
 end
 
-local function Paint(b, unit)
+-- Health values may be secrets in combat; a StatusBar accepts them as they are.
+local function UpdateHealth(b, unit, dead)
+  if not ns.db.health or dead then
+    b.health:Hide()
+    return
+  end
+  local okMax, max = pcall(UnitHealthMax, unit)
+  local okCur, cur = pcall(UnitHealth, unit)
+  if not (okMax and okCur and max and cur) then
+    b.health:Hide()
+    return
+  end
+  if not pcall(b.health.SetMinMaxValues, b.health, 0, max) or not pcall(b.health.SetValue, b.health, cur) then
+    b.health:Hide()
+    return
+  end
+  b.health:Show()
+end
+
+-- Paint bubble b for unit (any token); groupUnit (partyN/raidN) is used for distance.
+function ns.PaintBubble(b, unit, groupUnit)
+  groupUnit = groupUnit or unit
   local r, g, bl = ns.ClassColor(unit)
   local dead = ns.IsTrue(UnitIsDeadOrGhost, unit) or ns.Safe(UnitIsConnected, unit) == false
   if dead then r, g, bl = r * 0.5, g * 0.5, bl * 0.5 end
@@ -195,15 +250,46 @@ local function Paint(b, unit)
   SetRaidIcon(b.icon, ns.Safe(GetRaidTargetIndex, unit))
   b.leader:SetShown(ns.IsTrue(UnitIsGroupLeader, unit))
   b:SetScale(ns.db.scale)
-  UpdateDistance(b)
+  UpdateDistance(b, groupUnit)
+  UpdateHealth(b, unit, dead)
   Layout(b)
 end
 
-local function BlizzName(plate)
-  local uf = plate.UnitFrame
-  if not uf or (uf.IsForbidden and uf:IsForbidden()) then return nil end
-  local fs = uf.name or uf.Name
-  if type(fs) == "table" and fs.SetAlpha then return fs end
+------------------------------------------------------------------------------
+-- Blizzard's own plate under the bubble (name + health bar + level): hidden
+-- for group members so there is one marker per ally, not two.
+------------------------------------------------------------------------------
+local function BlizzFrame(plate)
+  local uf = plate and plate.UnitFrame
+  if type(uf) ~= "table" or not uf.SetAlpha then return nil end
+  if uf.IsForbidden and uf:IsForbidden() then return nil end
+  return uf
+end
+
+local hiddenFrames, hooked = {}, {}
+
+-- If Blizzard fades its plate back in, put it out again right away.
+local function HookAlpha(uf)
+  if hooked[uf] or not hooksecurefunc then return end
+  hooked[uf] = true
+  local busy = false
+  hooksecurefunc(uf, "SetAlpha", function(self, a)
+    if busy or not hiddenFrames[self] or ns.IsSecret(a) or a == 0 then return end
+    busy = true
+    pcall(self.SetAlpha, self, 0)
+    busy = false
+  end)
+end
+
+local function SetBlizzHidden(plate, hidden)
+  local uf = BlizzFrame(plate)
+  if not uf then return end
+  hiddenFrames[uf] = hidden and true or nil
+  if hidden then HookAlpha(uf) end
+  local want = hidden and 0 or 1
+  local ok, cur = pcall(uf.GetAlpha, uf)
+  if ok and not ns.IsSecret(cur) and cur == want then return end
+  pcall(uf.SetAlpha, uf, want)
 end
 
 local function Release(plate)
@@ -213,10 +299,10 @@ local function Release(plate)
   b:Hide()
   b:SetParent(UIParent)
   b:ClearAllPoints()
+  b.anchor, b.plate, b.unit, b.groupUnit = nil, nil, nil, nil
   bubbles[plate] = nil
   table.insert(pool, b)
-  local name = BlizzName(plate)
-  if name and name.SetAlpha then pcall(name.SetAlpha, name, 1) end
+  SetBlizzHidden(plate, false)
 end
 
 local function ShouldShow(unit)
@@ -236,34 +322,61 @@ local function UpdatePlate(plate, unit)
   end
   local b = bubbles[plate]
   if not b then
-    b = table.remove(pool) or CreateBubble()
+    b = table.remove(pool) or ns.NewBubble()
     b:SetParent(plate)
     if b.SetIgnoreParentAlpha then b:SetIgnoreParentAlpha(true) end  -- stay bright behind walls
-    b:ClearAllPoints()
-    b:SetPoint("BOTTOM", plate, "TOP", 0, 4)
     b:Show()
     b.pulse:Play()
     bubbles[plate] = b
   end
+  -- With Blizzard's plate hidden the bubble drops into its place, closer to the head.
+  local anchor = ns.db.hideBlizzName and "CENTER" or "TOP"
+  if b.anchor ~= anchor then
+    b:ClearAllPoints()
+    b:SetPoint("BOTTOM", plate, anchor, 0, anchor == "TOP" and 4 or 2)
+    b.anchor = anchor
+  end
+  b.plate = plate
   b.unit = unit
-  b.groupUnit = GroupTokenFor(unit)
-  Paint(b, unit)
-  local name = BlizzName(plate)
-  if name and name.SetAlpha then pcall(name.SetAlpha, name, ns.db.hideBlizzName and 0 or 1) end
+  b.groupUnit = GroupTokenFor(unit, plate)
+  ns.PaintBubble(b, unit, b.groupUnit)
+  SetBlizzHidden(plate, ns.db.hideBlizzName)
 end
 
--- Is there a bubble for this group unit inside the screen right now?
-function ns.BubbleOnScreen(groupUnit)
+------------------------------------------------------------------------------
+-- Queries for Pointers.lua
+------------------------------------------------------------------------------
+-- The bubble that belongs to a group unit (partyN/raidN), if it has one.
+function ns.BubbleFor(groupUnit)
+  local plate = PlateFor(groupUnit)
+  if plate and bubbles[plate] then return bubbles[plate] end
   for _, b in pairs(bubbles) do
-    if b.groupUnit and b:IsVisible() and ns.IsTrue(UnitIsUnit, b.groupUnit, groupUnit) then
-      local ok, x, y = pcall(b.GetCenter, b)
-      if not ok or x == nil or ns.IsSecret(x) then return true end
-      local s = b:GetEffectiveScale() / UIParent:GetEffectiveScale()
-      x, y = x * s, y * s
-      return x > 0 and y > 0 and x < UIParent:GetWidth() and y < UIParent:GetHeight()
-    end
+    if b.groupUnit == groupUnit then return b end
   end
-  return false
+end
+
+-- Centre of a bubble in UIParent coordinates, or nil when the game hides it.
+function ns.BubbleCenter(b)
+  if not (b and b:IsVisible()) then return nil end
+  local ok, x, y = pcall(b.GetCenter, b)
+  if not ok or x == nil or ns.IsSecret(x) or ns.IsSecret(y) then return nil end
+  local s = b:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  return x * s, y * s
+end
+
+-- Is this group unit's bubble on screen? (true when shown but position unknown)
+function ns.BubbleOnScreen(groupUnit)
+  local b = ns.BubbleFor(groupUnit)
+  if not (b and b:IsVisible()) then return false end
+  local x, y = ns.BubbleCenter(b)
+  if not x then return true end
+  return x > 0 and y > 0 and x < UIParent:GetWidth() and y < UIParent:GetHeight()
+end
+
+function ns.DebugPlates()
+  local n = 0
+  for _ in pairs(bubbles) do n = n + 1 end
+  return n
 end
 
 local function RefreshAll()
@@ -297,13 +410,15 @@ ns.On("GROUP_ROSTER_UPDATE", RefreshAll)
 ns.On("RAID_TARGET_UPDATE", RefreshAll)
 ns.On("PARTY_LEADER_CHANGED", RefreshAll)
 ns.On("PLAYER_TARGET_CHANGED", function() if ns.db and ns.db.test then RefreshAll() end end)
--- Live distance, death and raid-mark changes in the bubbles.
+-- Live distance, health, death and raid-mark changes in the bubbles. Blizzard
+-- may reset its plate's alpha, so the hide is re-applied here too.
 C_Timer.NewTicker(0.25, function()
   if not ns.db or not ns.db.enabled then return end
-  for _, b in pairs(bubbles) do
+  for plate, b in pairs(bubbles) do
     if b.unit then
-      local ok, err = pcall(Paint, b, b.unit)
+      local ok, err = pcall(ns.PaintBubble, b, b.unit, b.groupUnit)
       if not ok then geterrorhandler()(err) end
+      SetBlizzHidden(plate, ns.db.hideBlizzName)
     end
   end
 end)
