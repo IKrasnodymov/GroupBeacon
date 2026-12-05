@@ -4,8 +4,9 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 
 - **Project ID:** 1845484 — author console: https://authors.curseforge.com/#/projects/1845484/files
 - **Public page (after moderator approval):** https://www.curseforge.com/wow/addons/groupbeacon
-- **Status (2026-12-05):** project approved and public; `GroupBeacon 1.3.0` and `GroupBeacon 1.5.0`
-  (Release, WoW Forever 1.60.1, uploaded 2026-12-04) approved and public — 1.5.0 is the current release.
+- **Status (2026-12-05):** project approved and public; `GroupBeacon 1.3.0` and `GroupBeacon 1.5.0` approved.
+  `GroupBeacon 1.6.0` (Release, WoW Forever 1.60.1, auto-publish once approved) uploaded 2026-12-05 — waiting for
+  file moderation. Description updated to 1.6.0 the same day.
   1.4.0 was never uploaded (superseded by 1.5.0). Description and gallery updated to the 1.5.0 look the same day.
 - **Distribution:** allowed to 3rd party apps.
 
@@ -49,5 +50,6 @@ Source code: https://github.com/IKrasnodymov/GroupBeacon
 
 1. Bump `## Version:` in `GroupBeacon.toc`, commit, tag `vX.Y.Z`, push.
 2. Build the zip (see README) into `dist/`.
-3. Author console → project → Files → Add File: upload the zip, display name `GroupBeacon X.Y.Z`,
+3. Author console → project → Files → Add File (the bottom "Add File" submit button sits under the Help widget:
+   click it via DOM `button.click()`, not by coordinates): upload the zip, display name `GroupBeacon X.Y.Z`,
    game version **WoW Forever → 1.60.1** only, release type Release, short changelog.
