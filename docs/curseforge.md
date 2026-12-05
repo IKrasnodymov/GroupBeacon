@@ -4,8 +4,8 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 
 - **Project ID:** 1845484 — author console: https://authors.curseforge.com/#/projects/1845484/files
 - **Public page (after moderator approval):** https://www.curseforge.com/wow/addons/groupbeacon
-- **Status (2026-12-04):** project approved and public; `GroupBeacon 1.3.0` approved. `GroupBeacon 1.5.0`
-  (Release, WoW Forever 1.60.1, auto-publish once approved) uploaded 2026-12-04 — waiting for file moderation.
+- **Status (2026-12-05):** project approved and public; `GroupBeacon 1.3.0` and `GroupBeacon 1.5.0`
+  (Release, WoW Forever 1.60.1, uploaded 2026-12-04) approved and public — 1.5.0 is the current release.
   1.4.0 was never uploaded (superseded by 1.5.0). Description and gallery updated to the 1.5.0 look the same day.
 - **Distribution:** allowed to 3rd party apps.
 
