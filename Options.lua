@@ -47,7 +47,7 @@ end
 
 local function Build()
   win = CreateFrame("Frame", "GroupBeaconOptions", UIParent, "BackdropTemplate")
-  win:SetSize(470, 454)
+  win:SetSize(470, 482)
   win:SetPoint("CENTER")
   win:SetFrameStrata("DIALOG")
   win:SetClampedToScreen(true)
@@ -88,6 +88,7 @@ local function Build()
   Add(L.optFarMarkers, "farMarkers")
   Add(L.optEdge, "edge")
   Add(L.optEdgeLabel, "edgeLabel")
+  Add(L.optMinimap, "minimap")
   Add(L.optTest, "test")
   y = y - 6
   win.steppers = {
@@ -105,6 +106,7 @@ local function Toggle()
   if not win then Build() end
   if win:IsShown() then win:Hide() else Sync() win:Show() end
 end
+ns.ToggleOptions = Toggle
 
 local function Set(key, value)
   ns.db[key] = value
@@ -125,6 +127,8 @@ SlashCmdList.GROUPBEACON = function(msg)
     Set("enabled", false)
   elseif msg == "test" then
     Set("test", not ns.db.test)
+  elseif msg == "minimap" then
+    Set("minimap", not ns.db.minimap)
   elseif msg == "debug" then
     ns.Debug()
   elseif msg == "reset" then

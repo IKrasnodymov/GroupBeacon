@@ -2,7 +2,7 @@
 
 Поддерживаемая игра: **World of Warcraft Forever** (1.60.1, `## Interface: 16001`).
 
-CurseForge: https://www.curseforge.com/wow/addons/groupbeacon (страница откроется после проверки модератором).
+CurseForge: https://www.curseforge.com/wow/addons/groupbeacon
 
 Видно всех своих:
 - над каждым из группы — **бабл с ником** в цвете класса и **значком класса в кружочке**, виден сквозь стены;
@@ -12,7 +12,11 @@ CurseForge: https://www.curseforge.com/wow/addons/groupbeacon (страница 
   Игра не говорит аддонам, куда смотрит камера, поэтому место примерное: аддон считает от направления персонажа
   и подправляет поворот камеры по баблам ближних союзников;
 - если кто-то **за кадром** (сзади или сбоку) — у края экрана появляется его значок класса
-  с маленькой стрелкой в его сторону. Если у союзника уже есть бабл на экране, стрелки нет.
+  с маленькой стрелкой в его сторону. Если у союзника уже есть бабл на экране, стрелки нет;
+- **значок у миникарты**: ЛКМ — настройки, ПКМ — вкл/выкл, перетаскиванием двигается по краю карты.
+
+Таблички дружественных игроков аддон включает только пока ты в группе. Если ты сам их не включал,
+таблички чужих игроков остаются невидимыми — помечается только группа.
 
 Аддон нужен только тому, кто хочет видеть остальных.
 
@@ -30,6 +34,7 @@ CurseForge: https://www.curseforge.com/wow/addons/groupbeacon (страница 
 - `/маяк` или `/beacon` — окно настроек
 - `/маяк test` — бабл на текущей цели + стрелка-призрак по краю (проверить вид в соло)
 - `/маяк on` / `/маяк off` — включить / выключить (off возвращает твои настройки табличек)
+- `/маяк minimap` — показать / спрятать значок у миникарты
 - `/маяк debug` — версия аддона и что он видит по каждому из группы (дистанция, угол, бабл, табличка Blizzard, режим) —
   пришли вывод, если что-то не так. Версия также пишется в чат при входе.
 - `/маяк reset` — сбросить настройки
@@ -66,7 +71,9 @@ CurseForge: https://www.curseforge.com/wow/addons/groupbeacon (страница 
 Name bubble with class icon, distance and a health bar above every group member (visible through walls; it takes
 the place of Blizzard's own plate, which is hidden), far allies ahead get the same bubble on the horizon in their direction
 (estimated: the game does not expose the camera), and screen-edge class-icon arrows point to allies who are off screen.
-Options: `/beacon`. Test solo: `/beacon test`. Diagnostics: `/beacon debug`.
+Friendly plates are turned on only while you are in a group, and strangers' plates stay invisible unless you had
+friendly plates on yourself. Options: `/beacon` or the minimap button. Test solo: `/beacon test`.
+Diagnostics: `/beacon debug`. Minimap button on/off: `/beacon minimap`.
 
 ![GroupBeacon preview](docs/images/screenshot-en.jpg)
 

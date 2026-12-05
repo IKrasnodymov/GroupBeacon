@@ -26,9 +26,11 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 - A name bubble with a class icon floats above every group member, visible through walls and terrain, with distance, a health bar, raid mark and leader crown. It takes the place of Blizzard's own plate (hidden), so each ally has one plate, not two.
 - Allies far ahead (beyond nameplate range) get the same bubble on the horizon in their direction. The game does not tell addons where the camera looks, so this is an estimate, corrected by the bubbles of nearby allies.
 - Anyone behind you or to the side gets a class-icon arrow on the edge of your screen pointing their way.
+- Only the group is marked: friendly nameplates are turned on only while you are in a group, and other players' plates stay hidden unless you had friendly nameplates on yourself.
+- Minimap button: left click opens options, right click turns the addon on/off, drag to move it.
 - Only you need the addon to see everyone else.
 
-**Commands:** `/beacon` (or `/маяк`) opens options, `/beacon test` previews the look solo, `/beacon debug` prints what the addon sees for each group member, `/beacon off` turns it off and restores your nameplate settings.
+**Commands:** `/beacon` (or `/маяк`, or the minimap button) opens options, `/beacon minimap` shows/hides the minimap button, `/beacon test` previews the look solo, `/beacon debug` prints what the addon sees for each group member, `/beacon off` turns it off and restores your nameplate settings.
 
 **Game limits:** inside dungeons and raids the game locks friendly nameplates for addons, so bubbles are not shown there (Blizzard's own friendly names stay). In combat and instances the game can hide positions, so off-screen arrows may disappear.
 
@@ -38,6 +40,7 @@ Source code: https://github.com/IKrasnodymov/GroupBeacon
 
 ## Changelog
 
+- **1.6.0** — fix: other players' Blizzard plates no longer appear all over cities. Friendly plates are turned on only while you are in a group (or in test mode), and strangers' plates stay hidden if you did not have friendly plates on yourself. New minimap button (left click: options, right click: on/off, drag to move; `/beacon minimap` hides it) and addon-compartment entry.
 - **1.5.0** — the bubble is now the ally's nameplate: name + distance on top, a real health bar underneath, placed exactly where Blizzard's (hidden) plate was; version shown on login and in `/beacon debug`, which also reports Blizzard's plate state.
 - **1.4.0** — fix: no edge arrow for an ally whose bubble is already on screen (bubble lookup now goes through `C_NamePlate.GetNamePlateForUnit("partyN")`); Blizzard's plate (name + health bar + level) hidden under the bubble; thin health line in the bubble; far allies ahead shown as bubbles on the horizon; `/beacon debug`.
 - **1.3.0** — first public release.

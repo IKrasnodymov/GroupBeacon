@@ -10,7 +10,9 @@ local LEADER_ICON = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
 
 ------------------------------------------------------------------------------
 -- CVars: friendly nameplates must be on, otherwise there is nothing to hang
--- a bubble on. Originals are saved and put back when the addon is turned off.
+-- a bubble on. They are turned on only while you are in a group (or in test
+-- mode); originals are saved and put back when you leave the group or turn
+-- the addon off.
 ------------------------------------------------------------------------------
 local FRIENDLY_CVARS = { "nameplateShowFriends", "nameplateShowFriendlyPlayers", "nameplateShowAll" }
 local RANGE_CVAR, RANGE_VALUE = "nameplateMaxDistance", "60"
@@ -27,7 +29,8 @@ local function ApplyCVars()
   local db = ns.db
   local wanted = {}
   local active = db.enabled and db.bubbles
-  if active and (db.keepInInstance or not InGroupInstance()) then
+  local needed = IsInGroup() or db.test
+  if active and needed and (db.keepInInstance or not InGroupInstance()) then
     for _, name in ipairs(FRIENDLY_CVARS) do wanted[name] = "1" end
   end
   if active and db.farPlates then wanted[RANGE_CVAR] = RANGE_VALUE end
@@ -50,8 +53,15 @@ local function ApplyCVars()
   Apply(RANGE_CVAR)
 end
 
-function ns.ApplyCVars()
-  if not ns.OutOfCombat("cvars", ApplyCVars) then ns.Print(L.combat) end
+function ns.ApplyCVars(quiet)
+  if not ns.OutOfCombat("cvars", ApplyCVars) and not quiet then ns.Print(L.combat) end
+end
+
+-- Did we turn friendly plates on ourselves? Then the player never asked to
+-- see strangers' plates, and those stay invisible: only the group is marked.
+local function ForcedFriendly()
+  local r = ns.db.cvarRestore
+  return r.nameplateShowFriends == "0" or r.nameplateShowFriendlyPlayers == "0"
 end
 
 ------------------------------------------------------------------------------
@@ -325,6 +335,9 @@ local function UpdatePlate(plate, unit)
   local ok, show = pcall(ShouldShow, unit)
   if not (ok and show) then
     Release(plate)
+    local hide = ns.db and ns.db.enabled and ForcedFriendly()
+      and unit and not ns.IsTrue(UnitCanAttack, "player", unit)
+    SetBlizzHidden(plate, hide)
     return
   end
   local b = bubbles[plate]
@@ -420,7 +433,9 @@ ns.On("NAME_PLATE_UNIT_ADDED", function(unit)
   UpdatePlate(C_NamePlate.GetNamePlateForUnit(unit), unit)
 end)
 ns.On("NAME_PLATE_UNIT_REMOVED", function(unit)
-  Release(C_NamePlate.GetNamePlateForUnit(unit))
+  local plate = C_NamePlate.GetNamePlateForUnit(unit)
+  Release(plate)
+  SetBlizzHidden(plate, false)
 end)
 ns.On("PLAYER_ENTERING_WORLD", function()   -- also fires entering/leaving instances
   C_Timer.After(0.5, function()
@@ -429,7 +444,10 @@ ns.On("PLAYER_ENTERING_WORLD", function()   -- also fires entering/leaving insta
   end)
 end)
 ns.On("ZONE_CHANGED_NEW_AREA", function() ns.ApplyCVars() end)
-ns.On("GROUP_ROSTER_UPDATE", RefreshAll)
+ns.On("GROUP_ROSTER_UPDATE", function()
+  ns.ApplyCVars(true)   -- friendly plates on when you join a group, off when you leave
+  RefreshAll()
+end)
 ns.On("RAID_TARGET_UPDATE", RefreshAll)
 ns.On("PARTY_LEADER_CHANGED", RefreshAll)
 ns.On("PLAYER_TARGET_CHANGED", function() if ns.db and ns.db.test then RefreshAll() end end)

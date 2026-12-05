@@ -29,9 +29,12 @@ ns.L = RU and {
   optEdgeLabel = "Ник и дистанция рядом с этими стрелками",
   optTest = "Тест: бабл на цели + стрелка-призрак по краю",
   scale = "Размер баблов и стрелок",
+  optMinimap = "Значок у миникарты",
+  mmOn = "Включён", mmOff = "Выключен",
+  mmHint = "ЛКМ — настройки, ПКМ — вкл/выкл, перетащить — сдвинуть по краю карты.",
   combat = "В бою нельзя — применю после боя.",
   loaded = "загружен. Настройки: |cffffd100/маяк|r или |cffffd100/beacon|r",
-  help = "/маяк — настройки, /маяк on|off, /маяк test, /маяк debug, /маяк reset",
+  help = "/маяк — настройки, /маяк on|off, /маяк test, /маяк debug, /маяк minimap, /маяк reset",
   reset = "Настройки сброшены.",
 } or {
   yd = "yd", dead = "dead", offline = "offline", far = "far", near = "near",
@@ -50,9 +53,12 @@ ns.L = RU and {
   optEdgeLabel = "Name and distance next to those arrows",
   optTest = "Test: bubble on target + demo edge arrow",
   scale = "Bubble and arrow size",
+  optMinimap = "Minimap button",
+  mmOn = "Enabled", mmOff = "Disabled",
+  mmHint = "Left click: options, right click: on/off, drag: move around the map.",
   combat = "Not possible in combat - will apply after combat.",
   loaded = "loaded. Options: |cffffd100/beacon|r",
-  help = "/beacon - options, /beacon on|off, /beacon test, /beacon debug, /beacon reset",
+  help = "/beacon - options, /beacon on|off, /beacon test, /beacon debug, /beacon minimap, /beacon reset",
   reset = "Settings reset.",
 }
 local L = ns.L
@@ -78,6 +84,8 @@ ns.defaults = {
   health = true,            -- thin health line in the bubble
   horizon = 0.72,           -- default height of far bubbles (share of screen height)
   scale = 1.0,
+  minimap = true,           -- round button on the minimap edge
+  minimapAngle = 40,        -- its position, degrees (40 = upper right)
   test = false,
   cvarRestore = {},         -- original values of CVars we changed
 }
