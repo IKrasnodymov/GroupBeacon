@@ -4,7 +4,9 @@
 
 CurseForge: https://www.curseforge.com/wow/addons/groupbeacon
 
-Видно всех своих:
+Маяки показывают сопартийцев в радиусе 200 ярдов. Стрелка или бабл на горизонте исчезает за этой границей и возвращается, когда союзник снова в радиусе.
+
+Как выглядят маяки:
 - над каждым из группы — **бабл с ником** в цвете класса и **значком класса в кружочке**, виден сквозь стены;
   в бабле дистанция, полоска здоровья, метка рейда и корона лидера. Бабл встаёт на место таблички Blizzard
   (её аддон прячет) — на союзнике одна табличка, а не две;
@@ -73,7 +75,8 @@ the place of Blizzard's own plate, which is hidden), far allies ahead get the sa
 (estimated: the game does not expose the camera), and screen-edge class-icon arrows point to allies who are off screen.
 Friendly plates are turned on only while you are in a group, and strangers' plates stay invisible unless you had
 friendly plates on yourself. Options: `/beacon` or the minimap button. Test solo: `/beacon test`.
-Diagnostics: `/beacon debug`. Minimap button on/off: `/beacon minimap`.
+Diagnostics: `/beacon debug`. Minimap button on/off: `/beacon minimap`. Allies more than 200 yards away
+are not tracked.
 
 ![GroupBeacon preview](docs/images/screenshot-en.jpg)
 

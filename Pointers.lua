@@ -9,6 +9,7 @@ local _, ns = ...
 local L = ns.L
 
 local EDGE, EDGE_LABEL = 40, 70   -- distance from the screen edge (pixels), without / with label
+local MAX_TRACK_DISTANCE = 200    -- yards
 local ARROW = 34
 local FAR_REPAINT = 0.25          -- seconds between repaints of a far bubble
 
@@ -294,8 +295,13 @@ layer:SetScript("OnUpdate", function(_, delta)
       local tokens = (IsInRaid() and not db.raid) and { "party1", "party2", "party3", "party4" } or ns.GroupTokens()
       for _, unit in ipairs(tokens) do
         if Live(unit) then
-          units[#units + 1] = unit
-          dists[unit], angles[unit] = ns.Locate(unit)
+          local dist, angle = ns.Locate(unit)
+          if dist and dist > MAX_TRACK_DISTANCE then
+            status[unit] = "out of range"
+          else
+            units[#units + 1] = unit
+            dists[unit], angles[unit] = dist, angle
+          end
         end
       end
       Calibrate(units, angles, dists, now)
