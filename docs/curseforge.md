@@ -4,9 +4,7 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 
 - **Project ID:** 1845484 — author console: https://authors.curseforge.com/#/projects/1845484/files
 - **Public page (after moderator approval):** https://www.curseforge.com/wow/addons/groupbeacon
-- **Status (2026-12-09):** project approved and public; 1.3.0, 1.5.0 and 1.6.0 approved. `GroupBeacon 1.6.1`
-  (Release, WoW Forever 1.60.1, auto-publish once approved) uploaded 2026-12-09 — waiting for file moderation.
-  Description updated to 1.6.1 the same day.
+- **Status (2026-12-12):** GroupBeacon 1.6.1 approved for WoW Forever 1.60.1.
 - **Distribution:** allowed to 3rd party apps.
 
 - **Name:** GroupBeacon
@@ -24,8 +22,7 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 **GroupBeacon** helps you find your friends in World of Warcraft Forever.
 
 - A name bubble with a class icon floats above every group member, visible through walls and terrain, with distance, a health bar, raid mark and leader crown. It takes the place of Blizzard's own plate (hidden), so each ally has one plate, not two.
-- Allies far ahead (beyond nameplate range) get the same bubble on the horizon in their direction. The game does not tell addons where the camera looks, so this is an estimate, corrected by the bubbles of nearby allies.
-- Anyone behind you or to the side gets a class-icon arrow on the edge of your screen pointing their way.
+- When a bubble is unavailable, fixed icons at the top show direction relative to your character. Enable names and distances or switch to screen-edge arrows in options.
 - Only the group is marked: friendly nameplates are turned on only while you are in a group, and other players' plates stay hidden unless you had friendly nameplates on yourself.
 - Minimap button: left click opens options, right click turns the addon on/off, drag to move it.
 - Allies more than 200 yards away are not tracked, so the screen stays clean when someone is far off.
@@ -41,6 +38,7 @@ Source code: https://github.com/IKrasnodymov/GroupBeacon
 
 ## Changelog
 
+- **1.7.0** — Bubbles now follow game nameplates only. When a plate is unavailable, class icons stay at the top of the screen and only the small arrows turn with your character. Disable "Keep icons at the top of the screen" to restore screen-edge arrows. The 200-yard limit still applies.
 - **1.6.1** — group members more than 200 yards away are no longer tracked: their edge arrow or horizon bubble disappears and comes back once they are within 200 yards again.
 - **1.6.0** — fix: other players' Blizzard plates no longer appear all over cities. Friendly plates are turned on only while you are in a group (or in test mode), and strangers' plates stay hidden if you did not have friendly plates on yourself. New minimap button (left click: options, right click: on/off, drag to move; `/beacon minimap` hides it) and addon-compartment entry.
 - **1.5.0** — the bubble is now the ally's nameplate: name + distance on top, a real health bar underneath, placed exactly where Blizzard's (hidden) plate was; version shown on login and in `/beacon debug`, which also reports Blizzard's plate state.

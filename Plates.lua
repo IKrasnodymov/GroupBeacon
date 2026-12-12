@@ -15,7 +15,7 @@ local LEADER_ICON = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
 -- the addon off.
 ------------------------------------------------------------------------------
 local FRIENDLY_CVARS = { "nameplateShowFriends", "nameplateShowFriendlyPlayers", "nameplateShowAll" }
-local RANGE_CVAR, RANGE_VALUE = "nameplateMaxDistance", "60"
+local RANGE_CVARS = { "nameplateMaxDistance", "nameplatePlayerMaxDistance" }
 
 local GetCVarValue = (C_CVar and C_CVar.GetCVar) or GetCVar
 local SetCVarValue = (C_CVar and C_CVar.SetCVar) or SetCVar
@@ -33,7 +33,12 @@ local function ApplyCVars()
   if active and needed and (db.keepInInstance or not InGroupInstance()) then
     for _, name in ipairs(FRIENDLY_CVARS) do wanted[name] = "1" end
   end
-  if active and db.farPlates then wanted[RANGE_CVAR] = RANGE_VALUE end
+  if active and needed and db.farPlates then
+    for _, name in ipairs(RANGE_CVARS) do
+      local original = tonumber(db.cvarRestore[name] or GetCVarValue(name) or "")
+      if original and original < 60 then wanted[name] = "60" end
+    end
+  end
 
   local function Apply(name)
     local current = GetCVarValue(name)
@@ -50,7 +55,7 @@ local function ApplyCVars()
     end
   end
   for _, name in ipairs(FRIENDLY_CVARS) do Apply(name) end
-  Apply(RANGE_CVAR)
+  for _, name in ipairs(RANGE_CVARS) do Apply(name) end
 end
 
 function ns.ApplyCVars(quiet)
@@ -78,8 +83,7 @@ local BACKDROP = {
 }
 
 -- A bubble: (class) [raid icon] Name  23 yd, a thin health line along the
--- bottom and a tail pointing down at the character. Also used by Pointers.lua
--- for far-away allies.
+-- bottom and a tail pointing down at the character.
 function ns.NewBubble(parent)
   local f = CreateFrame("Frame", nil, parent or UIParent, "BackdropTemplate")
   f:EnableMouse(false)

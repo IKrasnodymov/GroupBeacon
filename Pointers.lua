@@ -1,17 +1,10 @@
--- GroupBeacon: markers for allies that have no bubble on screen.
---  * Far ally in front of you (beyond nameplate range): a bubble on the
---    horizon in their direction, so you see where they are in the world.
---  * Ally behind you or off to the side: their class icon on the screen edge
---    with a small arrow pointing their way.
--- The game gives no camera direction, so the horizon position is estimated
--- from your facing and corrected by any ally bubble that is on screen.
+-- Exact bubbles live on nameplates. Other allies get direction indicators.
 local _, ns = ...
 local L = ns.L
 
 local EDGE, EDGE_LABEL = 40, 70   -- distance from the screen edge (pixels), without / with label
 local MAX_TRACK_DISTANCE = 200    -- yards
 local ARROW = 34
-local FAR_REPAINT = 0.25          -- seconds between repaints of a far bubble
 
 local layer = CreateFrame("Frame", "GroupBeaconPointers", UIParent)
 layer:SetAllPoints(UIParent)
@@ -19,7 +12,6 @@ layer:SetFrameStrata("MEDIUM")
 layer:EnableMouse(false)
 
 local pointers = {}  -- unit token -> edge pointer
-local far = {}       -- unit token -> far bubble
 local status = {}    -- unit token -> last decision (for /beacon debug)
 
 ------------------------------------------------------------------------------
@@ -82,7 +74,7 @@ local function Width(region, fallback)
 end
 
 -- Place pointer p for a unit `angle` radians from straight ahead (+ = left).
-local function Place(p, angle)
+local function Place(p, angle, slot, count)
   local scale = ns.db.scale
   p:SetScale(scale)
   local w, h = layer:GetWidth() / scale, layer:GetHeight() / scale
@@ -93,7 +85,17 @@ local function Place(p, angle)
   local t = math.min(hw / math.max(math.abs(dx), 1e-3), hh / math.max(math.abs(dy), 1e-3))
   local x, y = dx * t, dy * t
   p:ClearAllPoints()
-  p:SetPoint("CENTER", layer, "CENTER", x, y)
+  if ns.db.fixedPointers then
+    -- Keep the icon still while the player turns. Wrap large raids into rows.
+    local cell = ns.db.edgeLabel and 152 or 88
+    local columns = math.max(1, math.floor(w * 0.8 / cell))
+    local row = math.floor((slot - 1) / columns)
+    local inRow = math.min(columns, count - row * columns)
+    x = ((slot - 1) % columns - (inRow - 1) / 2) * cell
+    p:SetPoint("CENTER", layer, "TOP", x, -48 - row * (ns.db.edgeLabel and 124 or 88))
+  else
+    p:SetPoint("CENTER", layer, "CENTER", x, y)
+  end
   local orbit = ARROW * 0.88       -- arrow sits just outside the ring
   p.shadow:ClearAllPoints()
   p.shadow:SetPoint("CENTER", p, "CENTER", dx * orbit, dy * orbit)
@@ -103,6 +105,10 @@ local function Place(p, angle)
   p.label:SetShown(ns.db.edgeLabel and true or false)
   if not ns.db.edgeLabel then return end
   p.label:ClearAllPoints()
+  if ns.db.fixedPointers then
+    p.label:SetPoint("TOP", p, "CENTER", 0, -44)
+    return
+  end
   local lw = Width(p.label, 100) / 2
   p.label:SetPoint("CENTER", p, "CENTER", -dx * (lw + 30), -dy * 48)
 end
@@ -133,127 +139,20 @@ local function Acquire(key)
   return p
 end
 
-local function AcquireFar(unit)
-  local b = far[unit]
-  if not b then
-    b = ns.NewBubble(layer)
-    far[unit] = b
-  end
-  if not b:IsShown() then
-    b:Show()
-    b.pulse:Play()
-    b.painted = nil
-  end
-  b.seen = true
-  return b
-end
+local pending = {}
 
-------------------------------------------------------------------------------
--- Camera estimate. Screen x of a point `a` radians left of the camera's
--- direction is centre - tan(a) * k. The camera is assumed to look where you
--- face, plus `yaw`, which is learnt from ally bubbles that are on screen.
-------------------------------------------------------------------------------
-local cam = { yaw = 0, horizon = nil, seen = 0 }
-
-local function WrapAngle(a)
-  return (a + math.pi) % (2 * math.pi) - math.pi
-end
-
-local function HalfFov()
-  local v = tonumber(ns.Safe((C_CVar and C_CVar.GetCVar) or GetCVar, "cameraFov") or "")
-  if not v or v < 30 or v > 150 then v = 90 end
-  return math.rad(v) / 2
-end
-
-local function Calibrate(units, angles, dists, now)
-  local W, H = layer:GetWidth(), layer:GetHeight()
-  local k = (W / 2) / math.tan(HalfFov())
-  local sum, n, top = 0, 0, nil
-  for _, unit in ipairs(units) do
-    local angle = angles[unit]
-    local b = angle and ns.BubbleFor(unit)
-    local x, y = ns.BubbleCenter(b)
-    -- The camera hangs behind you, so very close allies would skew the estimate.
-    local d = dists[unit]
-    if x and d and d > 15 and x > 0 and x < W and y > 0 and y < H then
-      local wgt = math.min(d, 60)
-      sum = sum + WrapAngle(angle - math.atan((W / 2 - x) / k)) * wgt
-      n = n + wgt
-      if not top or y > top then top = y end
-    end
-  end
-  if n > 0 then
-    cam.yaw = cam.yaw + WrapAngle(sum / n - cam.yaw) * 0.3
-    -- Far allies stand higher on screen than the highest near bubble.
-    local want = math.min(H * 0.88, top + 24 * ns.db.scale)
-    cam.horizon = cam.horizon and (cam.horizon + (want - cam.horizon) * 0.2) or want
-    cam.seen = now
-  elseif now - cam.seen > 3 then
-    cam.yaw = cam.yaw * 0.95       -- the camera usually swings back behind you
-  end
-end
-
--- Screen position for a far ally, or nil when outside the view.
-local function Project(angle)
-  local W, H = layer:GetWidth(), layer:GetHeight()
-  local half = HalfFov()
-  local a = WrapAngle(angle - cam.yaw)
-  if math.abs(a) > half - math.rad(6) then return nil end
-  local k = (W / 2) / math.tan(half)
-  local x = W / 2 - math.tan(a) * k
-  local y = cam.horizon or H * ns.db.horizon
-  return x, y
-end
-
-------------------------------------------------------------------------------
--- Per-frame update
-------------------------------------------------------------------------------
-local placed = {}
-
-local function PlaceFar(b, x, y)
-  local scale = ns.db.scale
-  local w = Width(b, 120) * scale
-  local h = 30 * scale
-  for _ = 1, 8 do                 -- stack instead of overlapping
-    local hit = false
-    for _, r in ipairs(placed) do
-      if math.abs(r.x - x) < (r.w + w) / 2 and math.abs(r.y - y) < h then
-        y = r.y + h
-        hit = true
-      end
-    end
-    if not hit then break end
-  end
-  placed[#placed + 1] = { x = x, y = y, w = w }
-  b:ClearAllPoints()
-  b:SetPoint("BOTTOM", layer, "BOTTOMLEFT", x / scale, y / scale)
-end
-
-local function UpdateUnit(unit, angle, dist, now)
+local function UpdateUnit(unit)
   if ns.BubbleOnScreen(unit) then
     status[unit] = "bubble"
     return
   end
-  if not angle then
-    status[unit] = "no position"
+  local dist, angle = ns.Locate(unit)
+  if dist and dist > MAX_TRACK_DISTANCE then
+    status[unit] = "out of range"
     return
   end
-  local db = ns.db
-  if db.farMarkers and not (ns.BubbleFor(unit)) then
-    local x, y = Project(angle)
-    if x then
-      local b = AcquireFar(unit)
-      if not b.painted or now - b.painted > FAR_REPAINT then
-        ns.PaintBubble(b, unit, unit)
-        b.painted = now
-      end
-      PlaceFar(b, x, y)
-      status[unit] = string.format("far %.0f,%.0f", x, y)
-      return
-    end
-  end
-  if not db.edge then
-    status[unit] = "hidden"
+  if not angle then
+    status[unit] = "no position"
     return
   end
   local r, g, b = ns.ClassColor(unit)
@@ -262,8 +161,9 @@ local function UpdateUnit(unit, angle, dist, now)
   if dead then r, g, b = r * 0.5, g * 0.5, b * 0.5 end
   local p = Acquire(unit)
   Paint(p, unit, UnitName(unit), r, g, b, text, dr, dg, dbl, dead)
-  Place(p, angle)
-  status[unit] = "edge"
+  p.angle = angle
+  pending[#pending + 1] = p
+  status[unit] = ns.db.fixedPointers and "top" or "edge"
 end
 
 -- `/маяк test`: a fake ally circling around you, so the look can be checked solo.
@@ -271,7 +171,8 @@ local function UpdateDemo()
   local angle = (GetTime() * 0.6) % (2 * math.pi)
   local p = Acquire("demo")
   Paint(p, "player", L.demo, 0.25, 0.78, 0.92, "120 " .. L.yd, 1, 0.45, 0.35)
-  Place(p, angle)
+  p.angle = angle
+  pending[#pending + 1] = p
 end
 
 local function Live(unit)
@@ -285,43 +186,28 @@ layer:SetScript("OnUpdate", function(_, delta)
   if elapsed < 0.03 then return end
   elapsed = 0
   for _, p in pairs(pointers) do p.seen = false end
-  for _, b in pairs(far) do b.seen = false end
-  wipe(placed)
+  wipe(pending)
+  wipe(status)
   local db = ns.db
-  if db and db.enabled and (db.edge or db.farMarkers) then
+  if db and db.enabled and db.edge then
     if IsInGroup() then
-      local now = GetTime()
-      local units, angles, dists = {}, {}, {}
       local tokens = (IsInRaid() and not db.raid) and { "party1", "party2", "party3", "party4" } or ns.GroupTokens()
       for _, unit in ipairs(tokens) do
         if Live(unit) then
-          local dist, angle = ns.Locate(unit)
-          if dist and dist > MAX_TRACK_DISTANCE then
-            status[unit] = "out of range"
-          else
-            units[#units + 1] = unit
-            dists[unit], angles[unit] = dist, angle
-          end
+          local ok, err = pcall(UpdateUnit, unit)
+          if not ok then geterrorhandler()(err) end
         end
       end
-      Calibrate(units, angles, dists, now)
-      for _, unit in ipairs(units) do
-        local ok, err = pcall(UpdateUnit, unit, angles[unit], dists[unit], now)
-        if not ok then geterrorhandler()(err) end
-      end
     end
-    if db.test and db.edge then UpdateDemo() end
+    if db.test then UpdateDemo() end
+    for slot, p in ipairs(pending) do
+      Place(p, p.angle, slot, #pending)
+    end
   end
   for _, p in pairs(pointers) do
     if not p.seen and p:IsShown() then
       p.pulse:Stop()
       p:Hide()
-    end
-  end
-  for _, b in pairs(far) do
-    if not b.seen and b:IsShown() then
-      b.pulse:Stop()
-      b:Hide()
     end
   end
 end)
@@ -330,9 +216,7 @@ end)
 -- `/beacon debug`: what the addon sees for every group member.
 ------------------------------------------------------------------------------
 function ns.Debug()
-  ns.Print(string.format("v%s, plates with bubbles: %d, camera yaw %.0f°, horizon %s, fov %.0f°",
-    ns.VERSION, ns.DebugPlates(), math.deg(cam.yaw),
-    cam.horizon and string.format("%.0f", cam.horizon) or "default", math.deg(HalfFov() * 2)))
+  ns.Print(string.format("v%s, plates with bubbles: %d", ns.VERSION, ns.DebugPlates()))
   for _, unit in ipairs(ns.GroupTokens()) do
     if ns.IsTrue(UnitExists, unit) then
       local dist, angle = ns.Locate(unit)
@@ -341,7 +225,7 @@ function ns.Debug()
       ns.Print(string.format("%s %s: dist %s, angle %s, bubble %s%s, blizz %s -> %s", unit,
         tostring(ns.Safe(UnitName, unit) or "?"),
         dist and string.format("%.0f", dist) or "?",
-        angle and string.format("%.0f°", math.deg(WrapAngle(angle))) or "?",
+        angle and string.format("%.0f°", math.deg(angle + math.pi) % 360 - 180) or "?",
         b and (b:IsVisible() and "shown" or "hidden") or "none",
         x and string.format(" at %.0f,%.0f", x, y) or "",
         ns.BlizzState(unit), status[unit] or "-"))

@@ -21,13 +21,13 @@ ns.L = RU and {
   optRaid = "Показывать и для всего рейда (не только своей пятёрки)",
   optHideName = "Прятать табличку Blizzard (имя и полоску) под баблом",
   optHealth = "Полоска здоровья в бабле",
-  optFarMarkers = "Дальние союзники впереди — бабл на горизонте в их сторону",
   optDistance = "Показывать дистанцию в бабле",
   optFar = "Дальность табличек — максимум (видно издалека)",
   optInstance = "Оставлять таблички союзников в подземельях (как у Blizzard)",
-  optEdge = "Стрелки по краю экрана на тех, кто за кадром",
+  optFixed = "Закрепить значки сверху экрана",
+  optEdge = "Стрелки от лица персонажа для союзников без бабла",
   optEdgeLabel = "Ник и дистанция рядом с этими стрелками",
-  optTest = "Тест: бабл на цели + стрелка-призрак по краю",
+  optTest = "Тест: бабл на цели + тестовая стрелка",
   scale = "Размер баблов и стрелок",
   optMinimap = "Значок у миникарты",
   mmOn = "Включён", mmOff = "Выключен",
@@ -45,13 +45,13 @@ ns.L = RU and {
   optRaid = "Show for the whole raid (not only your subgroup)",
   optHideName = "Hide Blizzard's plate (name and bar) under the bubble",
   optHealth = "Health line in the bubble",
-  optFarMarkers = "Far allies ahead: bubble on the horizon in their direction",
   optDistance = "Show distance in the bubble",
   optFar = "Max nameplate range (see allies from afar)",
   optInstance = "Keep Blizzard's friendly names inside dungeons",
-  optEdge = "Screen-edge arrows for allies off screen",
+  optFixed = "Keep icons at the top of the screen",
+  optEdge = "Character-relative arrows for allies without a bubble",
   optEdgeLabel = "Name and distance next to those arrows",
-  optTest = "Test: bubble on target + demo edge arrow",
+  optTest = "Test: bubble on target + demo arrow",
   scale = "Bubble and arrow size",
   optMinimap = "Minimap button",
   mmOn = "Enabled", mmOff = "Disabled",
@@ -78,11 +78,10 @@ ns.defaults = {
   distance = true,
   farPlates = true,
   keepInInstance = true,
+  fixedPointers = true,
   edge = true,              -- arrows on the screen edge for off-screen allies
   edgeLabel = false,        -- name + distance next to those arrows
-  farMarkers = true,        -- far allies in front: bubble on the horizon in their direction
   health = true,            -- thin health line in the bubble
-  horizon = 0.72,           -- default height of far bubbles (share of screen height)
   scale = 1.0,
   minimap = true,           -- round button on the minimap edge
   minimapAngle = 40,        -- its position, degrees (40 = upper right)
@@ -284,7 +283,7 @@ ns.On("ADDON_LOADED", function(name)
   GroupBeaconDB = CopyDefaults(GroupBeaconDB or {}, ns.defaults)
   ns.db = GroupBeaconDB
   ns.db.test = false
-  for _, k in ipairs({ "compass", "compassLocked", "compassPoint", "compassScale" }) do ns.db[k] = nil end
+  for _, k in ipairs({ "compass", "compassLocked", "compassPoint", "compassScale", "farMarkers", "horizon" }) do ns.db[k] = nil end
   if ns.OnLoad then for _, fn in ipairs(ns.OnLoad) do fn() end end
   ns.Print("v" .. ns.VERSION .. " " .. L.loaded)
 end)
