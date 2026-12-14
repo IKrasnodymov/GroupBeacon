@@ -4,7 +4,7 @@ Values used for the CurseForge project (authors.curseforge.com → Create A Proj
 
 - **Project ID:** 1845484 — author console: https://authors.curseforge.com/#/projects/1845484/files
 - **Public page (after moderator approval):** https://www.curseforge.com/wow/addons/groupbeacon
-- **Status (2026-12-14):** GroupBeacon 1.7.0 approved.
+- **Status (2026-12-14):** GroupBeacon 1.7.0 approved. Uploaded GroupBeacon 2.0.0 for Forever 1.60.1 as a Release with automatic publication on approval. Updated the project description.
 - **Distribution:** allowed to 3rd party apps.
 
 - **Name:** GroupBeacon
