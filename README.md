@@ -4,7 +4,13 @@
 
 CurseForge: https://www.curseforge.com/wow/addons/groupbeacon
 
-Маяки показывают сопартийцев в радиусе 200 ярдов. Стрелка исчезает за этой границей и возвращается, когда союзник снова в радиусе.
+Радар показывает сопартийцев вокруг тебя. Верх круга соответствует направлению персонажа. Цветные точки отмечают позиции, инициалы рядом помогают различать игроков. Череп обозначает погибшего союзника. У расстояния «+» означает, что вы расходитесь, «−» — сближаетесь.
+
+Открой `/маяк`, чтобы настроить интерфейс.
+
+- Выбери сопартийца в цель, нажми «В избранное» для увеличенной метки или задай цвет из палитры. Повторное нажатие снимает выделение. «Цвет класса» отменяет персональный цвет.
+- Перетащи плашки «Радар» и «Стрелки», пока открыты настройки. Размеры радара, баблов и стрелок регулируются отдельно. Непрозрачность общая. При включённом автомасштабе дальние баблы крупнее ближних.
+- Выбери дальность от 50 до 200 ярдов с шагом 10. По умолчанию она равна 200. За границей метка пропадает и возвращается на три ярда ближе, чтобы не мигать.
 
 Как выглядят маяки:
 - над каждым из группы — **бабл с ником** в цвете класса и **значком класса в кружочке**, виден сквозь стены;
@@ -30,7 +36,7 @@ CurseForge: https://www.curseforge.com/wow/addons/groupbeacon
 
 ## Команды
 - `/маяк` или `/beacon` — окно настроек
-- `/маяк test` — бабл на текущей цели + тестовая стрелка (проверить вид в соло)
+- `/маяк test` — бабл на текущей цели, тестовая стрелка и точка на радаре (проверить вид в соло)
 - `/маяк on` / `/маяк off` — включить / выключить (off возвращает твои настройки табличек)
 - `/маяк minimap` — показать / спрятать значок у миникарты
 - `/маяк debug` — версия аддона и что он видит по каждому из группы (дистанция, угол, бабл, табличка Blizzard, режим) —
@@ -40,7 +46,7 @@ CurseForge: https://www.curseforge.com/wow/addons/groupbeacon
 ## Ограничения игры
 - В подземельях и рейдах игра запрещает аддонам трогать таблички союзников — баблов там нет
   (стандартные ники Blizzard остаются).
-- В бою и в инстансах игра может скрывать координаты — тогда нет стрелок за кадром.
+- В бою и в инстансах игра может скрывать координаты — тогда стрелки и точки радара недоступны.
 - Для точной привязки нужна табличка игры. У мелкого имени вдали может не быть доступной аддону таблички. При свободном вращении камеры стрелки ориентируются по персонажу.
 
 ## Разработка и релиз
@@ -68,8 +74,9 @@ Name bubble with class icon, distance and a health bar above every group member 
 the place of Blizzard's own plate). When a bubble is unavailable, fixed icons at the top show direction relative to your character. Screen-edge arrows are optional.
 Friendly plates are turned on only while you are in a group, and strangers' plates stay invisible unless you had
 friendly plates on yourself. Options: `/beacon` or the minimap button. Test solo: `/beacon test`.
-Diagnostics: `/beacon debug`. Minimap button on/off: `/beacon minimap`. Allies more than 200 yards away
-are not tracked.
+Diagnostics: `/beacon debug`. Minimap button on/off: `/beacon minimap`. Drag the radar and arrow handles with options open. Target an ally to pick a color or favorite.
+The radar faces your character’s heading. A plus means farther away, a minus means closer.
+The range defaults to 200 yards (adjustable from 50 to 200). Markers return three yards inside the limit.
 
 ![GroupBeacon preview](docs/images/screenshot-en.jpg)
 

@@ -1,15 +1,17 @@
 ## Interface: 16001
 ## Title: GroupBeacon |cff66ccff(маяк группы)|r
-## Notes: Бабл с ником над каждым из группы (виден сквозь стены), стрелки сверху для остальных. /маяк
-## Notes-enUS: Name bubble above every group member (visible through walls), direction arrows for allies without a visible plate. /beacon
+## Notes: Радар группы, имена над союзниками и стрелки направления. /маяк
+## Notes-enUS: Group radar, name bubbles and direction arrows. /beacon
 ## Author: GroupBeacon
-## Version: 1.7.0
+## Version: 2.0.0
 ## SavedVariables: GroupBeaconDB
 ## IconTexture: Interface\AddOns\GroupBeacon\Media\Icon
 ## AddonCompartmentFunc: GroupBeacon_OnCompartmentClick
 
 Core.lua
+Tracking.lua
 Plates.lua
+Radar.lua
 Pointers.lua
 Options.lua
 Minimap.lua

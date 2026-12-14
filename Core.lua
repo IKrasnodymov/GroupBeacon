@@ -24,10 +24,10 @@ ns.L = RU and {
   optDistance = "Показывать дистанцию в бабле",
   optFar = "Дальность табличек — максимум (видно издалека)",
   optInstance = "Оставлять таблички союзников в подземельях (как у Blizzard)",
-  optFixed = "Закрепить значки сверху экрана",
+  optFixed = "Закрепить значки в ряду",
   optEdge = "Стрелки от лица персонажа для союзников без бабла",
   optEdgeLabel = "Ник и дистанция рядом с этими стрелками",
-  optTest = "Тест: бабл на цели + тестовая стрелка",
+  optTest = "Тест бабла, стрелки и радара",
   scale = "Размер баблов и стрелок",
   optMinimap = "Значок у миникарты",
   mmOn = "Включён", mmOff = "Выключен",
@@ -48,10 +48,10 @@ ns.L = RU and {
   optDistance = "Show distance in the bubble",
   optFar = "Max nameplate range (see allies from afar)",
   optInstance = "Keep Blizzard's friendly names inside dungeons",
-  optFixed = "Keep icons at the top of the screen",
+  optFixed = "Keep icons in a fixed row",
   optEdge = "Character-relative arrows for allies without a bubble",
   optEdgeLabel = "Name and distance next to those arrows",
-  optTest = "Test: bubble on target + demo arrow",
+  optTest = "Preview bubble, arrow and radar",
   scale = "Bubble and arrow size",
   optMinimap = "Minimap button",
   mmOn = "Enabled", mmOff = "Disabled",
@@ -80,9 +80,17 @@ ns.defaults = {
   keepInInstance = true,
   fixedPointers = true,
   edge = true,              -- arrows on the screen edge for off-screen allies
-  edgeLabel = false,        -- name + distance next to those arrows
+  edgeLabel = true,        -- name + distance next to those arrows
   health = true,            -- thin health line in the bubble
   scale = 1.0,
+  pointerScale = 1,
+  radarScale = 1,
+  opacity = 1,
+  range = 200,
+  radar = true,
+  smart = true,
+  movement = true,
+  colors = {},
   minimap = true,           -- round button on the minimap edge
   minimapAngle = 40,        -- its position, degrees (40 = upper right)
   test = false,
@@ -155,7 +163,7 @@ end
 
 function ns.ClassColor(unit)
   local ok, _, class = pcall(UnitClass, unit)
-  if ok and class and not IsSecret(class) then
+  if ok and not IsSecret(class) and class then
     local c = (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class]) or RAID_CLASS_COLORS[class]
     if c then return c.r, c.g, c.b end
   end
@@ -192,10 +200,17 @@ function ns.CreateClassBadge(parent, size, layer)
   return badge
 end
 
--- Fill a badge for unit; dim = true greys it out (dead / offline).
+-- Use a skull in place of the class icon for a fallen ally.
 function ns.SetClassBadge(badge, unit, r, g, b, dim)
+  if dim then
+    badge.icon:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_8")
+    badge.icon:SetTexCoord(0, 1, 0, 1)
+    badge.icon:SetVertexColor(1, 1, 1)
+    badge.ring:SetVertexColor(1, .25, .2, 1)
+    return
+  end
   local ok, _, class = pcall(UnitClass, unit)
-  local coords = ok and class and not IsSecret(class)
+  local coords = ok and not IsSecret(class) and class
     and ((CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]) or FALLBACK_TCOORDS[class])
   if coords then
     badge.icon:SetTexture(CLASS_CIRCLES)
@@ -232,13 +247,13 @@ local function MapPosition(unit)
   local ok, cont, world = pcall(C_Map.GetWorldPosFromMapPos, mapID, pos)
   if not ok or not world or IsSecret(cont) then return end
   local a, b = world:GetXY()
-  if a == nil or IsSecret(a) or IsSecret(b) then return end
+  if IsSecret(a) or IsSecret(b) or not a or not b then return end
   return a, b, "m" .. tostring(cont)
 end
 
 local function WorldPosition(unit)
   local ok, y, x, _, inst = pcall(UnitPosition, unit)
-  if ok and y and x and not IsSecret(y) and not IsSecret(x) and not IsSecret(inst) then
+  if ok and not IsSecret(y) and not IsSecret(x) and not IsSecret(inst) and y and x then
     return y, x, "u" .. tostring(inst)
   end
 end
@@ -248,7 +263,13 @@ end
 function ns.Locate(unit)
   local py, px, pk = WorldPosition("player")
   local ty, tx, tk = WorldPosition(unit)
-  if not (py and ty) or pk ~= tk then
+  if py and ty and pk ~= tk then return nil, nil, "zone" end
+  if not (py and ty) then
+    if C_Map and C_Map.GetBestMapForUnit then
+      local here = ns.Safe(C_Map.GetBestMapForUnit, "player")
+      local there = ns.Safe(C_Map.GetBestMapForUnit, unit)
+      if here and there and here ~= there then return nil, nil, "zone" end
+    end
     py, px, pk = MapPosition("player")
     ty, tx, tk = MapPosition(unit)
   end
@@ -261,13 +282,13 @@ function ns.Locate(unit)
 end
 
 -- Short status text for a unit: distance, "dead", "offline" or a rough range.
-function ns.DistanceText(unit, dist)
+function ns.DistanceText(unit, dist, trend)
   if ns.Safe(UnitIsConnected, unit) == false then return L.offline, 0.6, 0.6, 0.6 end
   if ns.IsTrue(UnitIsDeadOrGhost, unit) then return L.dead, 0.9, 0.3, 0.3 end
   if dist then
     local r, g, b = 0.45, 1, 0.45
     if dist > 80 then r, g, b = 1, 0.45, 0.35 elseif dist > 35 then r, g, b = 1, 0.85, 0.3 end
-    return string.format("%d %s", dist + 0.5, L.yd), r, g, b
+    return string.format("%d %s%s", dist + 0.5, L.yd, trend or ""), r, g, b
   end
   local inRange = ns.Safe(UnitInRange, unit)
   if inRange == true then return L.near, 0.45, 1, 0.45 end
@@ -280,7 +301,9 @@ end
 ------------------------------------------------------------------------------
 ns.On("ADDON_LOADED", function(name)
   if name ~= ADDON then return end
-  GroupBeaconDB = CopyDefaults(GroupBeaconDB or {}, ns.defaults)
+  GroupBeaconDB = GroupBeaconDB or {}
+  GroupBeaconDB.pointerScale = GroupBeaconDB.pointerScale or GroupBeaconDB.scale
+  GroupBeaconDB = CopyDefaults(GroupBeaconDB, ns.defaults)
   ns.db = GroupBeaconDB
   ns.db.test = false
   for _, k in ipairs({ "compass", "compassLocked", "compassPoint", "compassScale", "farMarkers", "horizon" }) do ns.db[k] = nil end

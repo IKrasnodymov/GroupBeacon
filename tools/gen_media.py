@@ -42,3 +42,6 @@ def ring(u, v):
     d = math.hypot(u - .5, v - .5)
     return 1.0 if .40 < d < .47 else 0.0
 write_tga(f'{out}/Ring.tga', 64, 64, ring)
+
+# Solid disc for the radar and its markers.
+write_tga(f'{out}/Disc.tga', 128, 128, lambda u, v: float(math.hypot(u - .5, v - .5) <= .495))

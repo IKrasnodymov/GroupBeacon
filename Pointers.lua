@@ -3,7 +3,6 @@ local _, ns = ...
 local L = ns.L
 
 local EDGE, EDGE_LABEL = 40, 70   -- distance from the screen edge (pixels), without / with label
-local MAX_TRACK_DISTANCE = 200    -- yards
 local ARROW = 34
 
 local layer = CreateFrame("Frame", "GroupBeaconPointers", UIParent)
@@ -20,6 +19,8 @@ local status = {}    -- unit token -> last decision (for /beacon debug)
 local function CreatePointer()
   local p = CreateFrame("Frame", nil, layer)
   p:SetSize(ARROW, ARROW)
+  p:SetClampedToScreen(true)
+  p:SetClampRectInsets(-26, 26, 26, -60)
   p:EnableMouse(false)
 
   p.glow = p:CreateTexture(nil, "BACKGROUND")
@@ -62,6 +63,10 @@ local function CreatePointer()
   p.name = p.label:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   p.name:SetPoint("TOP", 0, -4)
   p.name:SetWordWrap(false)
+  p.name:SetWidth(132)
+  p.short = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  p.short:SetPoint("TOP", p, "BOTTOM", 0, -23)
+  p.short:SetShadowOffset(1, -1)
   p.dist = p.label:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   p.dist:SetPoint("BOTTOM", 0, 4)
   return p
@@ -75,10 +80,11 @@ end
 
 -- Place pointer p for a unit `angle` radians from straight ahead (+ = left).
 local function Place(p, angle, slot, count)
-  local scale = ns.db.scale
+  local scale = ns.db.pointerScale
   p:SetScale(scale)
+  p:SetAlpha(ns.db.opacity)
   local w, h = layer:GetWidth() / scale, layer:GetHeight() / scale
-  local edge = ns.db.edgeLabel and EDGE_LABEL or EDGE
+  local edge = p.showLabel and EDGE_LABEL or EDGE
   local hw, hh = w / 2 - edge, h / 2 - edge
   -- Ahead is the top of the screen, behind is the bottom, left is left.
   local dx, dy = -math.sin(angle), math.cos(angle)
@@ -87,12 +93,12 @@ local function Place(p, angle, slot, count)
   p:ClearAllPoints()
   if ns.db.fixedPointers then
     -- Keep the icon still while the player turns. Wrap large raids into rows.
-    local cell = ns.db.edgeLabel and 152 or 88
+    local cell = ns.db.edgeLabel and 152 or 100
     local columns = math.max(1, math.floor(w * 0.8 / cell))
     local row = math.floor((slot - 1) / columns)
     local inRow = math.min(columns, count - row * columns)
     x = ((slot - 1) % columns - (inRow - 1) / 2) * cell
-    p:SetPoint("CENTER", layer, "TOP", x, -48 - row * (ns.db.edgeLabel and 124 or 88))
+    p:SetPoint("CENTER", ns.strip, "CENTER", x, -row * (ns.db.edgeLabel and 124 or 112))
   else
     p:SetPoint("CENTER", layer, "CENTER", x, y)
   end
@@ -102,8 +108,8 @@ local function Place(p, angle, slot, count)
   p.arrow:SetRotation(angle)
   p.shadow:SetRotation(angle)
   -- Label sits on the screen-centre side of the arrow so it never leaves the screen.
-  p.label:SetShown(ns.db.edgeLabel and true or false)
-  if not ns.db.edgeLabel then return end
+  p.label:SetShown(p.showLabel)
+  if not p.showLabel then return end
   p.label:ClearAllPoints()
   if ns.db.fixedPointers then
     p.label:SetPoint("TOP", p, "CENTER", 0, -44)
@@ -119,10 +125,16 @@ local function Paint(p, unit, name, r, g, b, distText, dr, dg, db, dim)
   p.glow:SetVertexColor(r, g, b)
   p.label:SetBackdropBorderColor(r, g, b, 0.9)
   p.name:SetText(name)
+  p.short:SetShown(not p.showLabel)
+  if not p.showLabel then
+    local initials = name:match("^.[\128-\191]*.[\128-\191]*") or name
+    p.short:SetText(initials .. (distText:match(" [+-]$") or ""))
+    p.short:SetTextColor(r, g, b)
+  end
   p.name:SetTextColor(r, g, b)
   p.dist:SetText(distText)
   p.dist:SetTextColor(dr, dg, db)
-  p.label:SetWidth(math.max(Width(p.name, 80), Width(p.dist, 0)) + 16)
+  p.label:SetWidth(math.min(144, math.max(Width(p.name, 80), Width(p.dist, 0)) + 16))
 end
 
 local function Acquire(key)
@@ -139,40 +151,58 @@ local function Acquire(key)
   return p
 end
 
-local pending = {}
+local function Invalidate()
+  for _, p in pairs(pointers) do p.lastText = nil end
+end
+ns.On("GROUP_ROSTER_UPDATE", Invalidate)
+table.insert(ns.refreshers, Invalidate)
 
-local function UpdateUnit(unit)
+local function UpdateUnit(unit, slot, count)
+  local db = ns.db
+  local sample = ns.Sample(unit)
+  if sample.hidden then
+    status[unit] = sample.hidden
+    return
+  end
+  local favorite, r, g, b = ns.Style(unit)
+  local name = ns.Safe(UnitName, unit)
+  local dead = ns.IsTrue(UnitIsDeadOrGhost, unit)
+  if db.radar and sample.angle then
+    ns.RadarPoint(name, sample.dist, sample.angle, favorite, r, g, b, dead)
+  end
   if ns.BubbleOnScreen(unit) then
     status[unit] = "bubble"
     return
   end
-  local dist, angle = ns.Locate(unit)
-  if dist and dist > MAX_TRACK_DISTANCE then
-    status[unit] = "out of range"
+  if not db.edge or not sample.angle then
+    status[unit] = db.edge and "no position" or "hidden"
     return
   end
-  if not angle then
-    status[unit] = "no position"
-    return
-  end
-  local r, g, b = ns.ClassColor(unit)
-  local text, dr, dg, dbl = ns.DistanceText(unit, dist)
-  local dead = ns.IsTrue(UnitIsDeadOrGhost, unit)
-  if dead then r, g, b = r * 0.5, g * 0.5, b * 0.5 end
+  local text, dr, dg, dbl = ns.DistanceText(unit, sample.dist, sample.trend)
   local p = Acquire(unit)
-  Paint(p, unit, UnitName(unit), r, g, b, text, dr, dg, dbl, dead)
-  p.angle = angle
-  pending[#pending + 1] = p
-  status[unit] = ns.db.fixedPointers and "top" or "edge"
+  p.showLabel = db.edgeLabel
+  if p.lastName ~= name or p.lastText ~= text or p.favorite ~= favorite
+    or p.red ~= r or p.green ~= g or p.blue ~= b or p.dead ~= dead then
+    local size = favorite and 42 or ARROW
+    p.badge.icon:SetSize(size, size)
+    p.badge.ring:SetSize(size * 1.3, size * 1.3)
+    Paint(p, unit, name or "?", r, g, b, text, dr, dg, dbl, dead)
+    p.lastName, p.lastText, p.favorite = name, text, favorite
+    p.red, p.green, p.blue, p.dead = r, g, b, dead
+  end
+  Place(p, sample.angle, slot, count)
+  status[unit] = db.fixedPointers and "top" or "edge"
 end
 
--- `/маяк test`: a fake ally circling around you, so the look can be checked solo.
-local function UpdateDemo()
-  local angle = (GetTime() * 0.6) % (2 * math.pi)
+local function UpdateDemo(slot)
+  local angle = (GetTime() * .6) % (2 * math.pi)
+  local dist = math.floor(ns.db.range * .6)
+  if ns.db.radar then ns.RadarPoint(L.demo, dist, angle, false, .25, .78, .92, false) end
+  if not ns.db.edge then return end
   local p = Acquire("demo")
-  Paint(p, "player", L.demo, 0.25, 0.78, 0.92, "120 " .. L.yd, 1, 0.45, 0.35)
-  p.angle = angle
-  pending[#pending + 1] = p
+  p.showLabel = ns.db.edgeLabel
+  Paint(p, "player", L.demo, .25, .78, .92, dist .. " " .. L.yd, 1, .85, .3)
+  Place(p, angle, slot, slot)
 end
 
 local function Live(unit)
@@ -183,27 +213,28 @@ end
 local elapsed = 0
 layer:SetScript("OnUpdate", function(_, delta)
   elapsed = elapsed + delta
-  if elapsed < 0.03 then return end
+  if elapsed < .1 then return end
   elapsed = 0
   for _, p in pairs(pointers) do p.seen = false end
-  wipe(pending)
   wipe(status)
   local db = ns.db
-  if db and db.enabled and db.edge then
+  if db and db.enabled and (db.edge or db.radar) then
+    local roster = {}
     if IsInGroup() then
       local tokens = (IsInRaid() and not db.raid) and { "party1", "party2", "party3", "party4" } or ns.GroupTokens()
+      -- Reserve a slot even while an ally has a bubble or is out of range.
       for _, unit in ipairs(tokens) do
-        if Live(unit) then
-          local ok, err = pcall(UpdateUnit, unit)
-          if not ok then geterrorhandler()(err) end
-        end
+        if Live(unit) then roster[#roster + 1] = unit end
       end
     end
-    if db.test then UpdateDemo() end
-    for slot, p in ipairs(pending) do
-      Place(p, p.angle, slot, #pending)
+    local count = #roster + (db.test and 1 or 0)
+    for slot, unit in ipairs(roster) do
+      local ok, err = pcall(UpdateUnit, unit, slot, count)
+      if not ok then geterrorhandler()(err) end
     end
+    if db.test then UpdateDemo(count) end
   end
+  ns.FinishRadar()
   for _, p in pairs(pointers) do
     if not p.seen and p:IsShown() then
       p.pulse:Stop()

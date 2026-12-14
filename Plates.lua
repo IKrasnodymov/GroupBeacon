@@ -225,13 +225,12 @@ local function Layout(b)
   b:SetWidth(math.max(40, width + 8))
 end
 
-local function UpdateDistance(b, groupUnit)
+local function UpdateDistance(b, groupUnit, sample)
   if not ns.db.distance then
     b.dist:Hide()
     return
   end
-  local dist = ns.Locate(groupUnit)
-  local text, r, g, bl = ns.DistanceText(groupUnit, dist)
+  local text, r, g, bl = ns.DistanceText(groupUnit, sample.dist, sample.trend)
   b.dist:SetText(text)
   b.dist:SetTextColor(r, g, bl)
   b.dist:SetShown(text ~= "")
@@ -259,7 +258,10 @@ end
 -- Paint bubble b for unit (any token); groupUnit (partyN/raidN) is used for distance.
 function ns.PaintBubble(b, unit, groupUnit)
   groupUnit = groupUnit or unit
-  local r, g, bl = ns.ClassColor(unit)
+  local sample = ns.Sample(groupUnit)
+  b:SetShown(not sample.hidden)
+  if sample.hidden then return end
+  local favorite, r, g, bl = ns.Style(groupUnit)
   local dead = ns.IsTrue(UnitIsDeadOrGhost, unit) or ns.Safe(UnitIsConnected, unit) == false
   if dead then r, g, bl = r * 0.5, g * 0.5, bl * 0.5 end
   b.name:SetText(UnitName(unit))          -- may be a secret value: SetText accepts it
@@ -270,8 +272,13 @@ function ns.PaintBubble(b, unit, groupUnit)
   ns.SetClassBadge(b.badge, unit, r, g, bl, dead)
   SetRaidIcon(b.icon, ns.Safe(GetRaidTargetIndex, unit))
   b.leader:SetShown(ns.IsTrue(UnitIsGroupLeader, unit))
-  b:SetScale(ns.db.scale)
-  UpdateDistance(b, groupUnit)
+  local scale = ns.db.scale
+  if ns.db.smart and sample.dist then
+    scale = scale * (.85 + .35 * math.min(sample.dist / 40, 1))
+  end
+  b:SetScale(scale * (favorite and 1.25 or 1))
+  b:SetAlpha(ns.db.opacity)
+  UpdateDistance(b, groupUnit, sample)
   UpdateHealth(b, unit, dead)
   Layout(b)
 end
@@ -369,7 +376,7 @@ local function UpdatePlate(plate, unit)
   b.unit = unit
   b.groupUnit = GroupTokenFor(unit, plate)
   ns.PaintBubble(b, unit, b.groupUnit)
-  SetBlizzHidden(plate, ns.db.hideBlizzName)
+  SetBlizzHidden(plate, ns.db.hideBlizzName and b:IsShown())
 end
 
 ------------------------------------------------------------------------------
@@ -463,7 +470,7 @@ C_Timer.NewTicker(0.25, function()
     if b.unit then
       local ok, err = pcall(ns.PaintBubble, b, b.unit, b.groupUnit)
       if not ok then geterrorhandler()(err) end
-      SetBlizzHidden(plate, ns.db.hideBlizzName)
+      SetBlizzHidden(plate, ns.db.hideBlizzName and b:IsShown())
     end
   end
 end)
